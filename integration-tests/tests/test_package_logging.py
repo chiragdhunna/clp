@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.package
 @pytest.mark.parametrize(
     ("module_name", "logger_name"),
     [
