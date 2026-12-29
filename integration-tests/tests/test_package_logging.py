@@ -29,4 +29,5 @@ def test_package_script_logs_include_source(
     result = subprocess.run(
         [sys.executable, str(script)], capture_output=True, check=True, text=True
     )
-    assert "[emit_log.py:3] test message" in result.stderr
+    expected_logger = "root" if module_name == "clp_package_utils" else "initialize-results-cache"
+    assert f"[{expected_logger}:3] test message" in result.stderr
