@@ -8,12 +8,13 @@ from pymongo.errors import OperationFailure
 
 # Setup logging
 # Create logger
-logger = logging.getLogger(__file__)
+logger = logging.getLogger("initialize-results-cache")
 logger.setLevel(logging.INFO)
 # Setup console logging
 logging_console_handler = logging.StreamHandler()
 logging_formatter = logging.Formatter(
-    "%(asctime)s [%(levelname)s] [%(filename)s:%(lineno)d] %(message)s"
+    "%(asctime)s.%(msecs)03d %(levelname)s [%(name)s:%(lineno)d] %(message)s",
+    datefmt="%Y-%m-%dT%H:%M:%S",
 )
 logging_console_handler.setFormatter(logging_formatter)
 logger.addHandler(logging_console_handler)
