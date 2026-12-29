@@ -1,5 +1,7 @@
 """Verify that package script logs identify the source file and line."""
 
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -31,3 +33,27 @@ def test_package_script_logs_include_source(
     )
     expected_logger = "root" if module_name == "clp_package_utils" else "initialize-results-cache"
     assert f"[{expected_logger}:3] test message" in result.stderr
+
+
+@pytest.mark.package
+def test_decompress_module_logs_package_qualified_name(tmp_path: Path) -> None:
+    """Exercise the module entry point used by the package decompression launcher."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "clp_package_utils.scripts.decompress",
+            "--config",
+            str(tmp_path / "missing-config.yaml"),
+            "x",
+            "--extraction-dir",
+            str(tmp_path),
+            "missing.log",
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        env=os.environ | {"CLP_HOME": str(tmp_path)},
+    )
+    assert result.returncode != 0
+    assert re.search(r"\[clp_package_utils\.scripts\.decompress:\d+\]", result.stderr)
