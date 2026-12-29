@@ -1,4 +1,4 @@
-"""Verify that package script logs identify the source file and line."""
+"""Verify that package script logs identify the logger and line."""
 
 import os
 import re
@@ -32,7 +32,12 @@ def test_package_script_logs_include_source(
         [sys.executable, str(script)], capture_output=True, check=True, text=True
     )
     expected_logger = "root" if module_name == "clp_package_utils" else "initialize-results-cache"
-    assert f"[{expected_logger}:3] test message" in result.stderr
+    assert re.search(
+        r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3} INFO "
+        rf"\[{re.escape(expected_logger)}:3\] test message$",
+        result.stderr,
+        re.MULTILINE,
+    )
 
 
 @pytest.mark.package
