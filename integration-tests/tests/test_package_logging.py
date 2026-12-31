@@ -1,10 +1,12 @@
 """Verify that package script logs identify the logger and line."""
 
+import logging
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -48,6 +50,8 @@ def test_package_script_logs_include_source(
         ("decompress", ("x", "--extraction-dir", "{tmp_path}", "missing.log")),
         ("start_clp", ()),
         ("stop_clp", ()),
+        ("native.compress", ("--logs-list", "missing.log")),
+        ("native.decompress", ("x", "--extraction-dir", "{tmp_path}", "missing.log")),
     ],
 )
 def test_module_logs_package_qualified_name(
@@ -72,3 +76,40 @@ def test_module_logs_package_qualified_name(
     )
     assert result.returncode != 0
     assert re.search(rf"\[{re.escape(qualified_name)}:\d+\] Failed to load config\.", result.stderr)
+
+
+@pytest.mark.package
+def test_database_errors_include_source(caplog: pytest.LogCaptureFixture) -> None:
+    """Database connection errors should identify the adapter rather than the root logger."""
+    import mariadb
+    import mysql.connector
+    from clp_py_utils.clp_config import Database, DatabaseEngine
+    from clp_py_utils.sql_adapter import SqlAdapter
+    from mysql.connector import errorcode
+
+    with (
+        patch.object(Database, "get_mysql_connection_params", return_value={}),
+        caplog.at_level(logging.ERROR),
+    ):
+        adapter = SqlAdapter(Database(type=DatabaseEngine.MYSQL))
+        for error in (
+            mysql.connector.Error("denied", errno=errorcode.ER_ACCESS_DENIED_ERROR),
+            mysql.connector.Error("missing", errno=errorcode.ER_BAD_DB_ERROR),
+            mysql.connector.Error("other"),
+        ):
+            with (
+                patch("mysql.connector.connect", side_effect=error),
+                pytest.raises(mysql.connector.Error),
+            ):
+                adapter.create_connection()
+
+        adapter = SqlAdapter(Database(type=DatabaseEngine.MARIADB))
+        with (
+            patch("mariadb.connect", side_effect=mariadb.Error("connection failed")),
+            pytest.raises(mariadb.Error),
+        ):
+            adapter.create_connection()
+
+    assert len(caplog.records) == 4
+    assert all(record.name == "clp_py_utils.sql_adapter" for record in caplog.records)
+    assert all(record.lineno > 0 for record in caplog.records)

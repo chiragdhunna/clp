@@ -32,7 +32,7 @@ from clp_package_utils.general import (
     load_config_file,
 )
 
-logger = logging.getLogger(__file__)
+logger = logging.getLogger(__spec__.name if __spec__ is not None else __name__)
 
 
 def print_compression_job_status(job_row):
@@ -71,7 +71,7 @@ def handle_job_update(db, db_cursor, job_id, no_progress_reporting):
         results = db_cursor.fetchall()
         db.commit()
         if len(results) > 1:
-            logging.error("Duplicated job_id")
+            logger.error("Duplicated job_id")
         if len(results) == 0:
             raise Exception(f"Job with id={job_id} not found in database")
 

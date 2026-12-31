@@ -12,6 +12,8 @@ from sqlalchemy.dialects.mysql import mariadbconnector, mysqlconnector
 
 from clp_py_utils.clp_config import ClpDbNameType, ClpDbUserType, Database, DatabaseEngine
 
+logger = logging.getLogger(__name__)
+
 
 class DummyCloseableObject:
     def close(self):
@@ -136,14 +138,14 @@ class SqlAdapter:
             )
         except mysql.connector.Error as err:
             if err.errno == errorcode.ER_ACCESS_DENIED_ERROR:
-                logging.exception("Database access denied.")
+                logger.exception("Database access denied.")
             elif err.errno == errorcode.ER_BAD_DB_ERROR:
-                logging.exception(
+                logger.exception(
                     'Specified database "%s" does not exist.',
                     self.database_config.names[ClpDbNameType.CLP],
                 )
             else:
-                logging.exception(err)
+                logger.exception(err)
             raise err
         else:
             return connection
@@ -160,7 +162,7 @@ class SqlAdapter:
                 )
             )
         except mariadb.Error as err:
-            logging.exception(f"Error connecting to MariaDB: {err}")
+            logger.exception(f"Error connecting to MariaDB: {err}")
             raise err
         else:
             return connection

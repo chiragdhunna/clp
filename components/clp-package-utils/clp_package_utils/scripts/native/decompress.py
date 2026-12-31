@@ -37,7 +37,7 @@ from clp_package_utils.scripts.native.utils import (
     wait_for_query_job,
 )
 
-logger = logging.getLogger(__file__)
+logger = logging.getLogger(__spec__.name if __spec__ is not None else __name__)
 
 
 def submit_and_monitor_extraction_job_in_db(
