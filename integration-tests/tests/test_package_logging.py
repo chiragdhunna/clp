@@ -41,24 +41,34 @@ def test_package_script_logs_include_source(
 
 
 @pytest.mark.package
-def test_decompress_module_logs_package_qualified_name(tmp_path: Path) -> None:
-    """Exercise the module entry point used by the package decompression launcher."""
+@pytest.mark.parametrize(
+    ("module_name", "extra_args"),
+    [
+        ("compress", ("missing.log",)),
+        ("decompress", ("x", "--extraction-dir", "{tmp_path}", "missing.log")),
+        ("start_clp", ()),
+        ("stop_clp", ()),
+    ],
+)
+def test_module_logs_package_qualified_name(
+    tmp_path: Path, module_name: str, extra_args: tuple[str, ...]
+) -> None:
+    """Exercise the module entry points used by the package launchers."""
+    qualified_name = f"clp_package_utils.scripts.{module_name}"
     result = subprocess.run(
         [
             sys.executable,
             "-m",
-            "clp_package_utils.scripts.decompress",
+            qualified_name,
             "--config",
             str(tmp_path / "missing-config.yaml"),
-            "x",
-            "--extraction-dir",
-            str(tmp_path),
-            "missing.log",
+            *(arg.format(tmp_path=tmp_path) for arg in extra_args),
         ],
         capture_output=True,
         check=False,
         text=True,
         env=os.environ | {"CLP_HOME": str(tmp_path)},
+        cwd=tmp_path,
     )
     assert result.returncode != 0
-    assert re.search(r"\[clp_package_utils\.scripts\.decompress:\d+\]", result.stderr)
+    assert re.search(rf"\[{re.escape(qualified_name)}:\d+\] Failed to load config\.", result.stderr)

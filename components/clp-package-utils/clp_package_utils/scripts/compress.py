@@ -31,7 +31,7 @@ from clp_package_utils.general import (
     validate_dataset_name,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__spec__.name if __spec__ is not None else __name__)
 
 
 def _generate_logs_list(

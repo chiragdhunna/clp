@@ -15,7 +15,7 @@ from clp_package_utils.general import (
     load_config_file,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__spec__.name if __spec__ is not None else __name__)
 
 
 @click.command()
